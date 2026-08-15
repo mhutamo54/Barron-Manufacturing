@@ -17,7 +17,8 @@ def _config():
     }
 
 # Redis client — single shared instance
-redis_client = redis.from_url(os.getenv("REDIS_URL"), decode_responses=True)
+_redis_url = os.getenv("REDIS_URL")
+redis_client = redis.from_url(_redis_url, decode_responses=True) if _redis_url else None
 
 def get_db():
     db = getattr(g, "_database", None)

@@ -147,7 +147,8 @@ def log_defect():
         ),
         commit=True
     )
-    redis_client.delete("stats")
+    if redis_client:
+        redis_client.delete("stats")
     return jsonify({"success": True}), 201
 
 @app.route("/api/defects/<int:defect_id>", methods=["PUT"])
@@ -161,7 +162,8 @@ def update_defect(defect_id):
          data.get("status", "Open"), defect_id),
         commit=True
     )
-    redis_client.delete("stats")
+    if redis_client:
+        redis_client.delete("stats")
     return jsonify({"success": True})
 
 @app.route("/api/defects/<int:defect_id>", methods=["DELETE"])
@@ -169,7 +171,8 @@ def delete_defect(defect_id):
     if "user_id" not in session or session["role"] != "admin":
         return jsonify({"error": "Unauthorized"}), 401
     query("DELETE FROM defects WHERE id=%s", (defect_id,), commit=True)
-    redis_client.delete("stats")
+    if redis_client:
+        redis_client.delete("stats")
     return jsonify({"success": True})
 
 # ── Dashboard Stats API ───────────────────────────────────────────────────────
@@ -181,7 +184,7 @@ def get_stats():
     if "user_id" not in session:
         return jsonify({"error": "Unauthorized"}), 401
 
-    cached = redis_client.get("stats")
+    cached = redis_client.get("stats") if redis_client else None
     if cached:
         print("  [REDIS] stats cache hit")
         return jsonify(json.loads(cached))
@@ -212,8 +215,11 @@ def get_stats():
         "monthly_trend":    json.loads(summary["monthly"]) if summary["monthly"] else [],
         "top_products":     json.loads(summary["products"]) if summary["products"] else [],
     }
-    redis_client.setex("stats", STATS_TTL, json.dumps(data, cls=SafeEncoder))
-    print(f"  [REDIS] stats cached for {STATS_TTL}s")
+    if redis_client:
+        redis_client.setex("stats", STATS_TTL, json.dumps(data, cls=SafeEncoder))
+        print(f"  [REDIS] stats cached for {STATS_TTL}s")
+    else:
+        print("  [CACHE] Redis unavailable, skipping cache")
     return jsonify(data)
 
 # ── Users API (admin only) ────────────────────────────────────────────────────
