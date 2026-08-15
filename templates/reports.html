@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Reports – Barron Defects System{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex items-center justify-between">
+  <div>
+    <h2 class="text-base font-semibold text-gray-800">Reports & Analysis</h2>
+    <p class="text-xs text-gray-500">Root cause analysis, cost tracking and trend reports</p>
+  </div>
+  <button onclick="exportCSV()" class="bg-green-700 hover:bg-green-800 text-white px-4 py-1.5 text-xs font-semibold transition flex items-center gap-1">
+    <i class="fas fa-download text-xs"></i> Export CSV
+  </button>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+  <div class="bg-white border border-gray-200 shadow-sm p-5">
+    <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-4 border-b border-gray-100 pb-2">Cost by Product (R)</p>
+    <canvas id="costChart" height="200"></canvas>
+  </div>
+  <div class="bg-white border border-gray-200 shadow-sm p-5">
+    <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-4 border-b border-gray-100 pb-2">Root Cause Frequency</p>
+    <div id="rootCauseList" class="space-y-3 text-xs text-gray-600">Loading...</div>
+  </div>
+</div>
+
+<div class="bg-white border border-gray-200 shadow-sm overflow-x-auto">
+  <div class="px-5 py-3 border-b border-gray-100">
+    <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide">Full Defect Report</p>
+  </div>
+  <table class="w-full text-xs">
+    <thead class="bg-gray-50 border-b border-gray-200">
+      <tr class="text-gray-500 uppercase tracking-wide text-xs">
+        <th class="px-4 py-2 text-left font-semibold">No.</th>
+        <th class="px-4 py-2 text-left font-semibold">Type</th>
+        <th class="px-4 py-2 text-left font-semibold">Product</th>
+        <th class="px-4 py-2 text-left font-semibold">Description</th>
+        <th class="px-4 py-2 text-left font-semibold">Root Cause</th>
+        <th class="px-4 py-2 text-left font-semibold">Corrective Action</th>
+        <th class="px-4 py-2 text-left font-semibold">Total Cost (R)</th>
+        <th class="px-4 py-2 text-left font-semibold">Status</th>
+        <th class="px-4 py-2 text-left font-semibold">Date</th>
+      </tr>
+    </thead>
+    <tbody id="reportTable" class="divide-y divide-gray-100"></tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let reportData = [];
+
+async function loadReport() {
+  const [defRes, statsRes] = await Promise.all([fetch("/api/defects"), fetch("/api/stats")]);
+  reportData = await defRes.json();
+  const stats = await statsRes.json();
+
+  new Chart(document.getElementById("costChart"), {
+    type: "bar",
+    data: {
+      labels: stats.top_products.map(p => p.product_code),
+      datasets: [{ data: stats.top_products.map(p => parseFloat(p.cost).toFixed(2)), backgroundColor: "#1d6fbb", borderRadius: 2 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#a19f9d', font: { size: 10 } }, grid: { color: '#f3f2f1' } },
+        y: { ticks: { color: '#a19f9d', font: { size: 10 } }, grid: { color: '#f3f2f1' }, beginAtZero: true }
+      }
+    }
+  });
+
+  const rcMap = {};
+  reportData.forEach(d => { const rc = d.root_cause?.trim() || "Not specified"; rcMap[rc] = (rcMap[rc] || 0) + 1; });
+  const sorted = Object.entries(rcMap).sort((a, b) => b[1] - a[1]);
+  const max = sorted[0]?.[1] || 1;
+  document.getElementById("rootCauseList").innerHTML = sorted.map(([rc, count]) => `
+    <div>
+      <div class="flex justify-between mb-1">
+        <span class="truncate max-w-xs text-gray-700">${rc}</span>
+        <span class="font-semibold text-blue-700 ml-2">${count}</span>
+      </div>
+      <div class="w-full bg-gray-100 h-1.5">
+        <div class="bg-blue-600 h-1.5" style="width:${(count/max*100).toFixed(0)}%"></div>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("reportTable").innerHTML = reportData.map(d => `
+    <tr class="hover:bg-blue-50">
+      <td class="px-4 py-2 text-gray-500">${d.id}</td>
+      <td class="px-4 py-2">
+        <span class="px-2 py-0.5 text-xs font-medium border ${d.defect_type === 'internal' ? 'border-orange-300 text-orange-700 bg-orange-50' : 'border-red-300 text-red-700 bg-red-50'}">
+          ${d.defect_type === 'internal' ? 'Internal' : 'Cust. Return'}
+        </span>
+      </td>
+      <td class="px-4 py-2 font-semibold text-gray-800">${d.product_code}</td>
+      <td class="px-4 py-2 text-gray-600 max-w-xs truncate">${d.description}</td>
+      <td class="px-4 py-2 text-gray-600">${d.root_cause || '–'}</td>
+      <td class="px-4 py-2 text-gray-600">${d.corrective_action || '–'}</td>
+      <td class="px-4 py-2 font-semibold text-gray-800">R ${(d.quantity * d.cost_per_unit).toFixed(2)}</td>
+      <td class="px-4 py-2">
+        <span class="px-2 py-0.5 text-xs font-medium border ${d.status === 'Closed' ? 'border-green-300 text-green-700 bg-green-50' : d.status === 'In Progress' ? 'border-yellow-300 text-yellow-700 bg-yellow-50' : 'border-gray-300 text-gray-600 bg-gray-50'}">
+          ${d.status}
+        </span>
+      </td>
+      <td class="px-4 py-2 text-gray-500">${d.date_logged.split(" ")[0]}</td>
+    </tr>
+  `).join("");
+}
+
+function exportCSV() {
+  const headers = ["ID","Type","Product","Description","Root Cause","Corrective Action","Qty","Cost/Unit","Total Cost","Status","Date","Logged By"];
+  const rows = reportData.map(d => [
+    d.id, d.defect_type, d.product_code, `"${d.description}"`,
+    `"${d.root_cause || ''}"`, `"${d.corrective_action || ''}"`,
+    d.quantity, d.cost_per_unit, (d.quantity * d.cost_per_unit).toFixed(2),
+    d.status, d.date_logged, d.logged_by
+  ]);
+  const csv = [headers, ...rows].map(r => r.join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+  a.download = `barron_defects_${new Date().toISOString().split("T")[0]}.csv`;
+  a.click();
+}
+
+loadReport();
+</script>
+{% endblock %}

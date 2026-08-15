@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Sign In – Barron Defects System{% endblock %}
+
+{% block auth_content %}
+<div class="min-h-screen bg-gray-100 flex">
+  <!-- Left panel -->
+  <div class="hidden lg:flex w-1/2 bg-blue-700 flex-col justify-between p-12">
+    <div>
+      <p class="text-white font-bold text-xl tracking-wide">Barron Manufacturing</p>
+      <p class="text-blue-200 text-sm mt-1">Defects Management System</p>
+    </div>
+    <div>
+      <p class="text-blue-100 text-sm leading-relaxed max-w-sm">
+        Track internal rejects and customer returns, analyse root causes, and manage corrective actions — all in one place.
+      </p>
+    </div>
+    <p class="text-blue-300 text-xs">Version 1.0 &nbsp;|&nbsp; Quality Control Module</p>
+  </div>
+
+  <!-- Right panel -->
+  <div class="flex-1 flex items-center justify-center p-8">
+    <div class="bg-white border border-gray-200 shadow-sm w-full max-w-sm p-8">
+      <p class="text-gray-500 text-xs uppercase tracking-widest mb-1">Welcome back</p>
+      <h1 class="text-xl font-semibold text-gray-800 mb-6">Sign in to your account</h1>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Username</label>
+          <input id="username" type="text" required
+            class="w-full border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"/>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Password</label>
+          <input id="password" type="password" required
+            class="w-full border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"/>
+        </div>
+        <p id="loginError" class="text-red-500 text-xs hidden">Invalid username or password.</p>
+        <button type="submit"
+          class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 text-sm transition">
+          Sign In
+        </button>
+      </form>
+      <p class="text-gray-400 text-xs mt-5">Default credentials: admin / admin123</p>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const res = await fetch("/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: document.getElementById("username").value,
+      password: document.getElementById("password").value
+    })
+  });
+  if (res.ok) { window.location.href = "/dashboard"; }
+  else { document.getElementById("loginError").classList.remove("hidden"); }
+});
+</script>
+{% endblock %}

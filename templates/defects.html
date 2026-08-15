@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Defects – Barron Defects System{% endblock %}
+{% block page_title %}Defects{% endblock %}
+
+{% block content %}
+<!-- Toolbar -->
+<div class="bg-white border border-gray-200 shadow-sm px-4 py-2 flex items-center justify-between mb-4">
+  <div class="flex items-center gap-2">
+    <button onclick="openModal()" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-1.5 text-xs font-semibold transition flex items-center gap-1">
+      <i class="fas fa-plus text-xs"></i> New Defect
+    </button>
+    <div class="h-4 border-l border-gray-300 mx-1"></div>
+    <select id="filterType" onchange="loadDefects()" class="border border-gray-300 text-xs text-gray-600 px-2 py-1.5 focus:outline-none focus:border-blue-600">
+      <option value="">All Types</option>
+      <option value="internal">Internal Reject</option>
+      <option value="customer_return">Customer Return</option>
+    </select>
+    <input id="filterSearch" oninput="filterTable()" type="text" placeholder="Search product code..."
+      class="border border-gray-300 text-xs text-gray-600 px-2 py-1.5 w-48 focus:outline-none focus:border-blue-600"/>
+  </div>
+  <p class="text-xs text-gray-400" id="recordCount"></p>
+</div>
+
+<!-- Table -->
+<div class="bg-white border border-gray-200 shadow-sm overflow-x-auto">
+  <table class="w-full text-xs">
+    <thead class="bg-gray-50 border-b border-gray-200">
+      <tr class="text-gray-500 uppercase tracking-wide text-xs">
+        <th class="px-4 py-2 text-left font-semibold">No.</th>
+        <th class="px-4 py-2 text-left font-semibold">Type</th>
+        <th class="px-4 py-2 text-left font-semibold">Product Code</th>
+        <th class="px-4 py-2 text-left font-semibold">Description</th>
+        <th class="px-4 py-2 text-left font-semibold">Qty</th>
+        <th class="px-4 py-2 text-left font-semibold">Total Cost (R)</th>
+        <th class="px-4 py-2 text-left font-semibold">Status</th>
+        <th class="px-4 py-2 text-left font-semibold">Date</th>
+        <th class="px-4 py-2 text-left font-semibold">Logged By</th>
+        <th class="px-4 py-2 text-left font-semibold"></th>
+      </tr>
+    </thead>
+    <tbody id="defectsTable" class="divide-y divide-gray-100"></tbody>
+  </table>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="fixed inset-0 bg-black bg-opacity-40 hidden z-40 flex items-center justify-center">
+  <div class="bg-white border border-gray-300 shadow-xl w-full max-w-lg mx-4">
+    <div class="bg-blue-700 px-5 py-3 flex items-center justify-between">
+      <p class="text-white text-sm font-semibold" id="modalTitle">New Defect</p>
+      <button onclick="closeModal()" class="text-blue-200 hover:text-white text-lg leading-none">&times;</button>
+    </div>
+    <form id="defectForm" class="p-5 space-y-3">
+      <input type="hidden" id="editId"/>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Defect Type *</label>
+          <select id="defect_type" required class="w-full border border-gray-300 px-2 py-1.5 text-xs focus:outline-none focus:border-blue-600">
+            <option value="internal">Internal Reject</option>
+            <option value="customer_return">Customer Return</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Product Code *</label>
+          <input id="product_code" type="text" required class="w-full border border-gray-300 px-2 py-1.5 text-xs focus:outline-none focus:border-blue-600"/>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Description *</label>
+        <textarea id="description" required rows="2" class="w-full border border-gray-300 px-2 py-1.5 text-xs focus:outline-none focus:border-blue-600"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Quantity *</label>
+          <input id="quantity" type="number" min="1" required class="w-full border border-gray-300 px-2 py-1.5 text-xs focus:outline-none focus:border-blue-600"/>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Cost per Unit (R) *</label>
+          <input id="cost_per_unit" type="number" step="0.01" min="0" required class="w-full border border-gray-300 px-2 py-1.5 text-xs focus:outline-none focus:border-blue-600"/>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Root Cause</label>
+        <input id="root_cause" type="text" class="w-full border border-gray-300 px-2 py-1.5 text-xs focus:outline-none focus:border-blue-600"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Corrective Action</label>
+        <input id="corrective_action" type="text" class="w-full border border-gray-300 px-2 py-1.5 text-xs focus:outline-none focus:border-blue-600"/>
+      </div>
+      <div id="statusField" class="hidden">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Status</label>
+        <select id="status" class="w-full border border-gray-300 px-2 py-1.5 text-xs focus:outline-none focus:border-blue-600">
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Closed">Closed</option>
+        </select>
+      </div>
+      <div class="flex gap-2 pt-2 border-t border-gray-100">
+        <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white px-5 py-1.5 text-xs font-semibold transition">Save</button>
+        <button type="button" onclick="closeModal()" class="border border-gray-300 text-gray-600 px-5 py-1.5 text-xs hover:bg-gray-50 transition">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allDefects = [];
+
+async function loadDefects() {
+  const type = document.getElementById("filterType").value;
+  const url = type ? `/api/defects?type=${type}` : "/api/defects";
+  const res = await fetch(url);
+  allDefects = await res.json();
+  renderTable(allDefects);
+}
+
+function filterTable() {
+  const q = document.getElementById("filterSearch").value.toLowerCase();
+  renderTable(allDefects.filter(d => d.product_code.toLowerCase().includes(q)));
+}
+
+function renderTable(data) {
+  document.getElementById("recordCount").textContent = `${data.length} record(s)`;
+  const tbody = document.getElementById("defectsTable");
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-10 text-gray-400 text-xs">No records found</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(d => `
+    <tr class="hover:bg-blue-50 cursor-pointer">
+      <td class="px-4 py-2 text-gray-500">${d.id}</td>
+      <td class="px-4 py-2">
+        <span class="px-2 py-0.5 text-xs font-medium border ${d.defect_type === 'internal' ? 'border-orange-300 text-orange-700 bg-orange-50' : 'border-red-300 text-red-700 bg-red-50'}">
+          ${d.defect_type === 'internal' ? 'Internal' : 'Cust. Return'}
+        </span>
+      </td>
+      <td class="px-4 py-2 font-semibold text-gray-800">${d.product_code}</td>
+      <td class="px-4 py-2 text-gray-600 max-w-xs truncate">${d.description}</td>
+      <td class="px-4 py-2 text-gray-700">${d.quantity}</td>
+      <td class="px-4 py-2 font-semibold text-gray-800">R ${(d.quantity * d.cost_per_unit).toFixed(2)}</td>
+      <td class="px-4 py-2">
+        <span class="px-2 py-0.5 text-xs font-medium border ${d.status === 'Closed' ? 'border-green-300 text-green-700 bg-green-50' : d.status === 'In Progress' ? 'border-yellow-300 text-yellow-700 bg-yellow-50' : 'border-gray-300 text-gray-600 bg-gray-50'}">
+          ${d.status}
+        </span>
+      </td>
+      <td class="px-4 py-2 text-gray-500">${d.date_logged.split(" ")[0]}</td>
+      <td class="px-4 py-2 text-gray-500">${d.logged_by}</td>
+      <td class="px-4 py-2 flex gap-3">
+        <button onclick='editDefect(${JSON.stringify(d)})' class="text-blue-600 hover:underline text-xs">Edit</button>
+        {% if role == 'admin' %}
+        <button onclick="deleteDefect(${d.id})" class="text-red-500 hover:underline text-xs">Delete</button>
+        {% endif %}
+      </td>
+    </tr>
+  `).join("");
+}
+
+function openModal() {
+  document.getElementById("modalTitle").textContent = "New Defect";
+  document.getElementById("defectForm").reset();
+  document.getElementById("editId").value = "";
+  document.getElementById("statusField").classList.add("hidden");
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function editDefect(d) {
+  document.getElementById("modalTitle").textContent = "Edit Defect";
+  document.getElementById("editId").value = d.id;
+  document.getElementById("defect_type").value = d.defect_type;
+  document.getElementById("product_code").value = d.product_code;
+  document.getElementById("description").value = d.description;
+  document.getElementById("quantity").value = d.quantity;
+  document.getElementById("cost_per_unit").value = d.cost_per_unit;
+  document.getElementById("root_cause").value = d.root_cause || "";
+  document.getElementById("corrective_action").value = d.corrective_action || "";
+  document.getElementById("status").value = d.status;
+  document.getElementById("statusField").classList.remove("hidden");
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function closeModal() { document.getElementById("modal").classList.add("hidden"); }
+
+document.getElementById("defectForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const editId = document.getElementById("editId").value;
+  const payload = {
+    defect_type: document.getElementById("defect_type").value,
+    product_code: document.getElementById("product_code").value,
+    description: document.getElementById("description").value,
+    quantity: document.getElementById("quantity").value,
+    cost_per_unit: document.getElementById("cost_per_unit").value,
+    root_cause: document.getElementById("root_cause").value,
+    corrective_action: document.getElementById("corrective_action").value,
+    status: document.getElementById("status").value
+  };
+  const res = await fetch(editId ? `/api/defects/${editId}` : "/api/defects", {
+    method: editId ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  if (res.ok) { closeModal(); showToast(editId ? "Record updated" : "Defect logged"); loadDefects(); }
+  else { const e = await res.json(); showToast(e.error || "Error saving", "error"); }
+});
+
+async function deleteDefect(id) {
+  if (!confirm("Delete this record?")) return;
+  const res = await fetch(`/api/defects/${id}`, { method: "DELETE" });
+  if (res.ok) { showToast("Record deleted"); loadDefects(); }
+}
+
+loadDefects();
+</script>
+{% endblock %}

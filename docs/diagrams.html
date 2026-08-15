@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Barron Defects System — Diagrams</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      padding: 32px 24px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+      margin-bottom: 36px;
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .tab {
+      padding: 8px 24px;
+      border-radius: 8px;
+      border: 2px solid #1d4ed8;
+      background: white;
+      color: #1d4ed8;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .tab.active, .tab:hover {
+      background: #1d4ed8;
+      color: white;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #1e293b;
+    }
+
+    .card p {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-bottom: 20px;
+    }
+
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+      font-size: 0.8rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Barron Defects Management System</h1>
+  <p class="subtitle">System Design Diagrams - ERD and Architecture</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="show('erd', this)">Entity Relationship Diagram</button>
+    <button class="tab" onclick="show('flow', this)">Data Flow</button>
+  </div>
+
+  <!-- ERD Panel -->
+  <div id="erd" class="panel active">
+    <div class="card">
+      <h2>Entity Relationship Diagram</h2>
+      <p>One user can log many defects. The <strong>logged_by</strong> column in defects references <strong>username</strong> in users.</p>
+      <div class="mermaid">
+erDiagram
+    users {
+        INTEGER id PK
+        TEXT username UK
+        TEXT email UK
+        TEXT password
+        TEXT role
+        TEXT created_at
+    }
+    defects {
+        INTEGER id PK
+        TEXT defect_type
+        TEXT product_code
+        TEXT description
+        INTEGER quantity
+        REAL cost_per_unit
+        TEXT root_cause
+        TEXT corrective_action
+        TEXT logged_by FK
+        TEXT date_logged
+        TEXT status
+    }
+    users ||--o{ defects : "logs"
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="dot" style="background:#1d4ed8"></div> PK — Primary Key</div>
+        <div class="legend-item"><div class="dot" style="background:#0891b2"></div> FK — Foreign Key (logged_by → username)</div>
+        <div class="legend-item"><div class="dot" style="background:#7c3aed"></div> UK — Unique constraint</div>
+        <div class="legend-item"><div class="dot" style="background:#64748b"></div> || one  |{ many</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Flow Panel -->
+  <div id="flow" class="panel">
+    <div class="card">
+      <h2>Data Flow — Log a Defect</h2>
+      <p>Step-by-step sequence of how a defect record moves through the system.</p>
+      <div class="mermaid">
+sequenceDiagram
+    actor User
+    participant Browser
+    participant Flask as Flask (app.py)
+    participant DB as SQLite (database.py)
+
+    User->>Browser: Fill in defect form
+    Browser->>Flask: POST /api/defects (JSON)
+    Flask->>Flask: Check session (auth)
+    Flask->>Flask: Validate required fields
+    Flask->>DB: INSERT INTO defects
+    DB-->>Flask: Row ID returned
+    Flask-->>Browser: 201 Created (JSON)
+    Browser-->>User: Toast notification shown
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Data Flow — Login</h2>
+      <p>How authentication works from browser to session.</p>
+      <div class="mermaid">
+sequenceDiagram
+    actor User
+    participant Browser
+    participant Flask as Flask (app.py)
+    participant DB as SQLite (database.py)
+
+    User->>Browser: Enter username + password
+    Browser->>Flask: POST /login (form data)
+    Flask->>DB: SELECT * FROM users WHERE username=?
+    DB-->>Flask: User row
+    Flask->>Flask: SHA-256 hash password, compare
+    alt Valid credentials
+        Flask-->>Browser: Set session, redirect /dashboard
+        Browser-->>User: Dashboard loaded
+    else Invalid credentials
+        Flask-->>Browser: 401 Unauthorized
+        Browser-->>User: Error message shown
+    end
+      </div>
+    </div>
+  </div>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+
+    function show(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+  </script>
+
+</body>
+</html>

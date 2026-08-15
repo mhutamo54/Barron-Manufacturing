@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Barron Defects System{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    * { font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #f3f2f1; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #edebe9; }
+    ::-webkit-scrollbar-thumb { background: #c8c6c4; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+{% if session.get('user_id') %}
+<div class="flex h-screen overflow-hidden">
+
+  <!-- Sidebar -->
+  <aside class="w-52 bg-white border-r border-gray-200 flex flex-col fixed h-full z-10 shadow-sm">
+    <!-- Top brand bar -->
+    <div class="bg-blue-700 px-4 py-3">
+      <p class="text-white font-semibold text-sm tracking-wide">Barron Manufacturing</p>
+      <p class="text-blue-200 text-xs">Defects Management</p>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 py-2 overflow-y-auto">
+      <p class="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wider">Main Menu</p>
+      <a href="/dashboard" class="flex items-center gap-2 px-4 py-2 text-sm {% if request.path == '/dashboard' %}bg-blue-50 text-blue-700 border-r-2 border-blue-700 font-semibold{% else %}text-gray-600 hover:bg-gray-50 hover:text-gray-900{% endif %}">
+        <i class="fas fa-th-large w-4 text-xs"></i> Dashboard
+      </a>
+      <a href="/defects" class="flex items-center gap-2 px-4 py-2 text-sm {% if request.path == '/defects' %}bg-blue-50 text-blue-700 border-r-2 border-blue-700 font-semibold{% else %}text-gray-600 hover:bg-gray-50 hover:text-gray-900{% endif %}">
+        <i class="fas fa-exclamation-circle w-4 text-xs"></i> Defects
+      </a>
+      <a href="/reports" class="flex items-center gap-2 px-4 py-2 text-sm {% if request.path == '/reports' %}bg-blue-50 text-blue-700 border-r-2 border-blue-700 font-semibold{% else %}text-gray-600 hover:bg-gray-50 hover:text-gray-900{% endif %}">
+        <i class="fas fa-chart-bar w-4 text-xs"></i> Reports
+      </a>
+      {% if role == 'admin' %}
+      <p class="px-4 pt-4 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wider">Administration</p>
+      <a href="/admin" class="flex items-center gap-2 px-4 py-2 text-sm {% if request.path == '/admin' %}bg-blue-50 text-blue-700 border-r-2 border-blue-700 font-semibold{% else %}text-gray-600 hover:bg-gray-50 hover:text-gray-900{% endif %}">
+        <i class="fas fa-users-cog w-4 text-xs"></i> Users
+      </a>
+      {% endif %}
+    </nav>
+
+    <!-- User footer -->
+    <div class="border-t border-gray-200 px-4 py-3 bg-gray-50">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-full bg-blue-700 flex items-center justify-center text-white text-xs font-bold">
+          {{ username[0]|upper }}
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-700">{{ username }}</p>
+          <p class="text-xs text-gray-400">{{ role|capitalize }}</p>
+        </div>
+      </div>
+      <a href="/logout" class="mt-2 block text-xs text-red-500 hover:text-red-700">
+        <i class="fas fa-sign-out-alt mr-1"></i>Sign out
+      </a>
+    </div>
+  </aside>
+
+  <!-- Top bar -->
+  <div class="ml-52 flex-1 flex flex-col overflow-hidden">
+    <header class="bg-white border-b border-gray-200 px-6 py-2 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-2 text-xs text-gray-400">
+        <i class="fas fa-home"></i>
+        <span>/</span>
+        <span class="text-gray-600 font-medium">{% block page_title %}{% endblock %}</span>
+      </div>
+      <div class="text-xs text-gray-400" id="clock"></div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-5 bg-gray-50">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-5 right-5 hidden z-50 shadow-lg">
+  <div id="toast-inner" class="px-4 py-3 text-sm flex items-center gap-2 border-l-4"></div>
+</div>
+
+<script>
+function showToast(msg, type = "success") {
+  const inner = document.getElementById("toast-inner");
+  inner.textContent = msg;
+  inner.className = type === "success"
+    ? "px-4 py-3 text-sm flex items-center gap-2 border-l-4 bg-white border-green-500 text-green-700"
+    : "px-4 py-3 text-sm flex items-center gap-2 border-l-4 bg-white border-red-500 text-red-700";
+  document.getElementById("toast").classList.remove("hidden");
+  setTimeout(() => document.getElementById("toast").classList.add("hidden"), 3000);
+}
+
+// Clock
+function tick() {
+  const el = document.getElementById("clock");
+  if (el) el.textContent = new Date().toLocaleString();
+}
+tick(); setInterval(tick, 1000);
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
